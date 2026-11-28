@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>試題分析：難度鑑別度互動散布圖</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        canvas {
+            touch-action: none; /* 防止手機滑動時畫面跟著捲動 */
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 shadow-sm">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
+                    </svg>
+                    試題分析：難度鑑別度互動散布圖
+                </h1>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button id="resetBtn" class="px-2.5 py-1.5 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    重設 (P=0.5, D=0.4)
+                </button>
+                <button id="openModalBtn" class="px-2.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                    編輯數據
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 flex flex-col gap-4">
+        
+        <!-- 狀態提示與目前判定標準列 -->
+        <div class="bg-white rounded-xl border border-slate-200 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                    <span class="text-xs sm:text-sm text-slate-600 font-medium">難度 P 界線：</span>
+                    <span id="currentPDisplay" class="text-base sm:text-lg font-bold text-rose-600 font-mono">0.50</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 inline-block"></span>
+                    <span class="text-xs sm:text-sm text-slate-600 font-medium">鑑別度 D 界線：</span>
+                    <span id="currentDDisplay" class="text-base sm:text-lg font-bold text-indigo-600 font-mono">0.40</span>
+                </div>
+            </div>
+            <div id="lockStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                跟隨滑鼠中 (點擊圖表鎖定)
+            </div>
+        </div>
+
+        <!-- 圖表容器 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 shadow-sm relative">
+            <div id="canvasContainer" class="w-full h-[300px] sm:h-[340px] relative cursor-crosshair">
+                <canvas id="scatterCanvas"></canvas>
+            </div>
+        </div>
+
+        <!-- 下方四個即時統計格子 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            
+            <!-- 格子 1：高鑑別度 -->
+            <div class="bg-white rounded-xl border-l-4 border-l-emerald-500 border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800">高鑑別度</h3>
+                    <span class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <div>
+                        <span id="highDCount" class="text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-xs sm:text-sm text-slate-500">/ <span class="totalCount">14</span> 題</span>
+                    </div>
+                    <span id="highDPercent" class="text-lg sm:text-xl font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">0%</span>
+                </div>
+            </div>
+
+            <!-- 格子 2：低鑑別度 -->
+            <div class="bg-white rounded-xl border-l-4 border-l-amber-500 border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800">低鑑別度</h3>
+                    <span class="p-1.5 bg-amber-50 text-amber-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <div>
+                        <span id="lowDCount" class="text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-xs sm:text-sm text-slate-500">/ <span class="totalCount">14</span> 題</span>
+                    </div>
+                    <span id="lowDPercent" class="text-lg sm:text-xl font-extrabold px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-800">0%</span>
+                </div>
+            </div>
+
+            <!-- 格子 3：困難 -->
+            <div class="bg-white rounded-xl border-l-4 border-l-rose-500 border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800">困難</h3>
+                    <span class="p-1.5 bg-rose-50 text-rose-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <div>
+                        <span id="hardPCount" class="text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-xs sm:text-sm text-slate-500">/ <span class="totalCount">14</span> 題</span>
+                    </div>
+                    <span id="hardPPercent" class="text-lg sm:text-xl font-extrabold px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800">0%</span>
+                </div>
+            </div>
+
+            <!-- 格子 4：簡單 -->
+            <div class="bg-white rounded-xl border-l-4 border-l-sky-500 border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800">簡單</h3>
+                    <span class="p-1.5 bg-sky-50 text-sky-600 rounded-lg">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <div>
+                        <span id="easyPCount" class="text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-xs sm:text-sm text-slate-500">/ <span class="totalCount">14</span> 題</span>
+                    </div>
+                    <span id="easyPPercent" class="text-lg sm:text-xl font-extrabold px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800">0%</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 數據編輯 Modal -->
+    <div id="dataModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-slate-900">貼上 Excel 試題數據</h2>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-3">
+                請直接從 Excel 複製三欄資料貼上（格式：<strong>題號 [Tab或空格] 難度P [Tab或空格] 鑑別度D</strong>）：
+            </p>
+            <textarea id="rawDataInput" rows="10" class="w-full border border-slate-300 rounded-xl p-3 text-sm font-mono focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
+            <div id="modalError" class="text-xs text-rose-600 mt-2 hidden"></div>
+            <div class="mt-5 flex justify-end gap-2">
+                <button id="cancelModalBtn" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">取消</button>
+                <button id="saveDataBtn" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">套用數據</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始試題數據
+        const initialRawData = `1-1\t0.90\t0.14
+1-2\t0.67\t0.86
+1-3\t1.00\t0
+1-4\t0.81\t0.14
+1-5\t0.81\t0.43
+1-6\t1.00\t0
+1-7\t0.90\t0.29
+1-8\t0.76\t0.57
+1-9\t0.71\t0.43
+2-1\t0.90\t0.29
+2-2\t1.00\t0
+2-3\t0.24\t0.57
+2-4\t0.57\t0.71
+2-5\t0.38\t0.43`;
+
+        let itemsData = [];
+        
+        // 當前判定界線 (預設 P=0.50, D=0.40)
+        let thresholdP = 0.50;
+        let thresholdD = 0.40;
+        let isLocked = false; // 是否點擊鎖定十字線
+
+        // DOM 元素
+        const canvas = document.getElementById('scatterCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvasContainer');
+
+        // 圖表邊距設定
+        const padding = {
+            top: 40,
+            right: 52,
+            bottom: 45,
+            left: 50
+        };
+
+        /**
+         * 解析文字數據為陣列物件
+         */
+        function parseData(rawText) {
+            const lines = rawText.trim().split('\n');
+            const result = [];
+            for (let line of lines) {
+                const parts = line.trim().split(/[\t,\s]+/);
+                if (parts.length >= 3) {
+                    const id = parts[0].trim();
+                    const p = parseFloat(parts[1]);
+                    const d = parseFloat(parts[2]);
+                    if (!isNaN(p) && !isNaN(d)) {
+                        result.push({ id, p, d });
+                    }
+                }
+            }
+            return result;
+        }
+
+        /**
+         * 調整 Canvas 尺寸以支援高解析度螢幕 (Retina)
+         */
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            drawChart();
+        }
+
+        /**
+         * 繪製整個難度鑑別度散布圖
+         */
+        function drawChart() {
+            const rect = container.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+
+            const plotWidth = width - padding.left - padding.right;
+            const plotHeight = height - padding.top - padding.bottom;
+
+            if (plotWidth <= 0 || plotHeight <= 0) return;
+
+            // 清空畫布
+            ctx.clearRect(0, 0, width, height);
+
+            // 座標轉換輔助函式 (X: 0~1.0, Y: 0~1.0)
+            const getX = (p) => padding.left + (p * plotWidth);
+            const getY = (d) => padding.top + plotHeight - (d * plotHeight);
+
+            // 1. 繪製四象限背景微光
+            const crossX = getX(thresholdP);
+            const crossY = getY(thresholdD);
+
+            // 左上：高鑑別 + 困難 (紅色微光)
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.04)';
+            ctx.fillRect(padding.left, padding.top, crossX - padding.left, crossY - padding.top);
+            // 右上：高鑑別 + 簡單 (綠色微光)
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.05)';
+            ctx.fillRect(crossX, padding.top, padding.left + plotWidth - crossX, crossY - padding.top);
+
+            // 2. 繪製格線與刻度 (0.00 ~ 1.00，間隔 0.20)
+            ctx.lineWidth = 1;
+            ctx.font = '12px "Noto Sans TC", sans-serif';
+
+            for (let i = 0; i <= 5; i++) {
+                const val = i * 0.2;
+                const labelText = i === 0 ? '-' : val.toFixed(2);
+
+                // 水平格線 (Y軸：鑑別度)
+                const y = getY(val);
+                ctx.beginPath();
+                ctx.strokeStyle = i === 0 ? '#94a3b8' : '#cbd5e1';
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(padding.left + plotWidth, y);
+                ctx.stroke();
+
+                // Y軸標籤
+                ctx.fillStyle = '#475569';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(labelText, padding.left - 10, y);
+
+                // 垂直格線 (X軸：難度)
+                const x = getX(val);
+                ctx.beginPath();
+                ctx.strokeStyle = i === 0 ? '#94a3b8' : '#e2e8f0';
+                ctx.moveTo(x, padding.top);
+                ctx.lineTo(x, padding.top + plotHeight);
+                ctx.stroke();
+
+                // X軸標籤
+                ctx.fillStyle = '#475569';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillText(labelText, x, padding.top + plotHeight + 8);
+            }
+
+            // 繪製外框上線與右線
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeRect(padding.left, padding.top, plotWidth, plotHeight);
+
+            // 3. 繪製軸標題
+            ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+            ctx.fillStyle = '#7e22ce'; // 紫色強調
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('鑑別度 D 值', padding.left - 35, padding.top - 12);
+
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            ctx.fillText('難度 P 值', padding.left + plotWidth + 10, padding.top + plotHeight + 24);
+
+            // 4. 繪製滑鼠互動十字虛線
+            ctx.save();
+            ctx.setLineDash([6, 4]);
+            ctx.lineWidth = 1.8;
+
+            // 垂直虛線 (難度 P)
+            ctx.beginPath();
+            ctx.strokeStyle = '#e11d48'; // Rose 600
+            ctx.moveTo(crossX, padding.top);
+            ctx.lineTo(crossX, padding.top + plotHeight);
+            ctx.stroke();
+
+            // 水平虛線 (鑑別度 D)
+            ctx.beginPath();
+            ctx.strokeStyle = '#4f46e5'; // Indigo 600
+            ctx.moveTo(padding.left, crossY);
+            ctx.lineTo(padding.left + plotWidth, crossY);
+            ctx.stroke();
+            ctx.restore();
+
+            // 繪製虛線上的數值標籤膠囊
+            // X軸數值標籤
+            ctx.fillStyle = '#e11d48';
+            ctx.beginPath();
+            ctx.roundRect(crossX - 20, padding.top + plotHeight + 4, 40, 18, 4);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(thresholdP.toFixed(2), crossX, padding.top + plotHeight + 13);
+
+            // Y軸數值標籤
+            ctx.fillStyle = '#4f46e5';
+            ctx.beginPath();
+            ctx.roundRect(padding.left - 44, crossY - 9, 40, 18, 4);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(thresholdD.toFixed(2), padding.left - 24, crossY);
+
+            // 5. 將相同座標的資料點分組 (解決重疊標籤問題)
+            const groupedPoints = {};
+            itemsData.forEach(item => {
+                const key = `${item.p.toFixed(3)}_${item.d.toFixed(3)}`;
+                if (!groupedPoints[key]) {
+                    groupedPoints[key] = { p: item.p, d: item.d, ids: [] };
+                }
+                groupedPoints[key].ids.push(item.id);
+            });
+
+            // 6. 繪製資料點與不重疊的堆疊標籤
+            Object.values(groupedPoints).forEach(group => {
+                const px = getX(group.p);
+                const py = getY(group.d);
+
+                // 判斷是否為高鑑別度，給予不同顏色提示
+                const isHighD = group.d >= thresholdD;
+                ctx.beginPath();
+                ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = isHighD ? '#2563eb' : '#64748b';
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                // 繪製題號標籤 (若有多題重疊，從下往上垂直堆疊排列)
+                ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+
+                const lineHeight = 14;
+                const totalIds = group.ids.length;
+
+                group.ids.forEach((id, index) => {
+                    // 讓陣列第一個在最上面，最後一個最靠近圓點，與附圖順序一致
+                    const offsetFromBottom = (totalIds - 1 - index) * lineHeight;
+                    const labelY = py - 8 - offsetFromBottom;
+
+                    // 加上微弱白色外框，確保標籤壓到格線時依然清晰
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.strokeText(id, px, labelY);
+
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillText(id, px, labelY);
+                });
+            });
+        }
+
+        /**
+         * 更新下方四宮格統計數據
+         */
+        function updateStatistics() {
+            const total = itemsData.length;
+            document.querySelectorAll('.totalCount').forEach(el => el.textContent = total);
+
+            // 更新頂部狀態顯示
+            document.getElementById('currentPDisplay').textContent = thresholdP.toFixed(2);
+            document.getElementById('currentDDisplay').textContent = thresholdD.toFixed(2);
+
+            if (total === 0) return;
+
+            // 高鑑別度：D >= thresholdD
+            const highDItems = itemsData.filter(item => item.d >= thresholdD);
+            // 低鑑別度：D < thresholdD
+            const lowDItems = itemsData.filter(item => item.d < thresholdD);
+            // 困難題：P < thresholdP (通過率低於標準)
+            const hardPItems = itemsData.filter(item => item.p < thresholdP);
+            // 簡單題：P >= thresholdP (通過率高於或等於標準)
+            const easyPItems = itemsData.filter(item => item.p >= thresholdP);
+
+            // 更新 DOM 輔助函式
+            const updateCard = (countId, percentId, items) => {
+                document.getElementById(countId).textContent = items.length;
+                const pct = Math.round((items.length / total) * 100);
+                document.getElementById(percentId).textContent = `${pct}%`;
+            };
+
+            updateCard('highDCount', 'highDPercent', highDItems);
+            updateCard('lowDCount', 'lowDPercent', lowDItems);
+            updateCard('hardPCount', 'hardPPercent', hardPItems);
+            updateCard('easyPCount', 'easyPPercent', easyPItems);
+        }
+
+        /**
+         * 處理指標移動 (滑鼠或觸控)
+         */
+        function handlePointerMove(clientX, clientY) {
+            if (isLocked) return;
+
+            const rect = container.getBoundingClientRect();
+            const plotWidth = rect.width - padding.left - padding.right;
+            const plotHeight = rect.height - padding.top - padding.bottom;
+
+            if (plotWidth <= 0 || plotHeight <= 0) return;
+
+            const mouseX = clientX - rect.left;
+            const mouseY = clientY - rect.top;
+
+            // 限制在繪圖區間 [0, 1] 內
+            let p = (mouseX - padding.left) / plotWidth;
+            let d = 1 - ((mouseY - padding.top) / plotHeight);
+
+            p = Math.max(0, Math.min(1, p));
+            d = Math.max(0, Math.min(1, d));
+
+            thresholdP = Math.round(p * 100) / 100;
+            thresholdD = Math.round(d * 100) / 100;
+
+            drawChart();
+            updateStatistics();
+        }
+
+        // 事件監聽：滑鼠移動
+        canvas.addEventListener('mousemove', (e) => {
+            handlePointerMove(e.clientX, e.clientY);
+        });
+
+        // 事件監聽：觸控移動
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        // 點擊切換「鎖定 / 解鎖」十字線
+        canvas.addEventListener('click', (e) => {
+            isLocked = !isLocked;
+            const badge = document.getElementById('lockStatusBadge');
+            if (isLocked) {
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1.5';
+                badge.innerHTML = `<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"></path></svg> 已鎖定界線 (點擊解鎖)`;
+            } else {
+                badge.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> 跟隨滑鼠中 (點擊圖表鎖定)`;
+                handlePointerMove(e.clientX, e.clientY);
+            }
+        });
+
+        // 重設按鈕
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isLocked = false;
+            thresholdP = 0.50;
+            thresholdD = 0.40;
+            const badge = document.getElementById('lockStatusBadge');
+            badge.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5';
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> 跟隨滑鼠中 (點擊圖表鎖定)`;
+            drawChart();
+            updateStatistics();
+        });
+
+        // Modal 編輯數據控制
+        const modal = document.getElementById('dataModal');
+        const rawInput = document.getElementById('rawDataInput');
+        const modalError = document.getElementById('modalError');
+
+        document.getElementById('openModalBtn').addEventListener('click', () => {
+            rawInput.value = itemsData.map(i => `${i.id}\t${i.p.toFixed(2)}\t${i.d.toFixed(2)}`).join('\n');
+            modalError.classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+
+        const closeModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+        document.getElementById('saveDataBtn').addEventListener('click', () => {
+            const parsed = parseData(rawInput.value);
+            if (parsed.length === 0) {
+                modalError.textContent = '無法解析有效數據，請確認每行包含「題號、難度、鑑別度」三個欄位。';
+                modalError.classList.remove('hidden');
+                return;
+            }
+            itemsData = parsed;
+            closeModal();
+            drawChart();
+            updateStatistics();
+        });
+
+        // 初始化執行
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = () => {
+            itemsData = parseData(initialRawData);
+            resizeCanvas();
+            updateStatistics();
+        };
+    </script>
+</body>
+</html>
