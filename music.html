@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今夜不打瞌睡｜室內樂之夜輕鬆導聆</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Noto Serif TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                    },
+                    colors: {
+                        theater: {
+                            bg: '#0B0D13',      // 極深午夜藍黑，適合音樂廳低光源
+                            card: '#151924',    // 卡片深色背景
+                            cardHover: '#1C2230',
+                            gold: '#E5B96F',    // 溫暖香檳金（低刺眼度）
+                            goldDim: '#A38148',
+                            text: '#E2E8F0',    // 柔和淺灰白（不刺眼）
+                            muted: '#94A3B8'    // 次要說明文字
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸與微動畫 */
+        body {
+            background-color: #0B0D13;
+            color: #E2E8F0;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .glass-header {
+            background: rgba(11, 13, 19, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .composer-avatar {
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        }
+        .composer-btn:hover .composer-avatar {
+            transform: scale(1.08);
+            box-shadow: 0 0 15px rgba(229, 185, 111, 0.4);
+        }
+        /* 隱藏水平捲軸但保持可滑動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-theater-gold selection:text-theater-bg pb-28">
+
+    <!-- 頂部導覽列（針對手機單手操作與安全區域優化） -->
+    <header class="sticky top-0 z-30 glass-header border-b border-slate-800/80 px-3.5 py-2.5 sm:px-4 sm:py-3">
+        <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-theater-gold/20 border border-theater-gold/50 flex items-center justify-center text-theater-gold shrink-0">
+                    <i data-lucide="music" class="w-4 h-4"></i>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-sm sm:text-base font-bold tracking-wide text-theater-gold truncate">今夜不打瞌睡｜導聆</h1>
+                    <p class="text-[11px] text-theater-muted truncate">暗場護眼 • 點頭像看作曲家</p>
+                </div>
+            </div>
+            <!-- 音樂廳小提醒按鈕（加大觸控區） -->
+            <button onclick="toggleTipsModal()" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full bg-slate-800 active:bg-slate-700 border border-slate-700 text-xs font-medium text-theater-gold transition active:scale-95">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>新手指南</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主視覺歡迎區 -->
+    <section class="max-w-3xl mx-auto px-3.5 sm:px-4 pt-4 pb-3">
+        <div class="bg-gradient-to-br from-theater-card to-[#10141F] border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 w-32 h-32 bg-theater-gold/5 rounded-full blur-2xl pointer-events-none"></div>
+            <span class="inline-block px-2.5 py-1 rounded-md bg-theater-gold/15 text-theater-gold text-xs font-medium mb-2.5">
+                🎧 專屬你的白話文節目單
+            </span>
+            <h2 class="font-serif text-lg sm:text-2xl font-bold text-white leading-snug mb-2">
+                歡迎來到古典音樂的奇幻現場！
+            </h2>
+            <p class="text-[13px] sm:text-sm text-theater-muted leading-relaxed">
+                別擔心聽不懂！這份懶人包幫你把每一首曲子翻譯成「聽覺畫面」。<strong class="text-slate-200 font-medium">點擊作曲家頭像</strong>還能偷看他們的生平八卦喔！
+            </p>
+            
+            <!-- 快速篩選標籤（手機版雙排網格或易點擊大膠囊，避免橫向滑動漏看） -->
+            <div class="flex flex-wrap items-center gap-2 mt-4 pt-3.5 border-t border-slate-800/80" id="filter-bar">
+                <button onclick="filterPrograms('all')" data-filter="all" class="filter-btn active px-3.5 py-2 rounded-full text-xs font-medium bg-theater-gold text-theater-bg transition active:scale-95">
+                    全部 (12)
+                </button>
+                <button onclick="filterPrograms('vocal')" data-filter="vocal" class="filter-btn px-3.5 py-2 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 active:bg-slate-700 transition active:scale-95">
+                    🎤 震撼人聲
+                </button>
+                <button onclick="filterPrograms('piano')" data-filter="piano" class="filter-btn px-3.5 py-2 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 active:bg-slate-700 transition active:scale-95">
+                    🎹 鋼琴魅力
+                </button>
+                <button onclick="filterPrograms('chamber')" data-filter="chamber" class="filter-btn px-3.5 py-2 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 active:bg-slate-700 transition active:scale-95">
+                    🎻 室內樂飆戲
+                </button>
+                <button onclick="filterPrograms('taiwan')" data-filter="taiwan" class="filter-btn px-3.5 py-2 rounded-full text-xs font-medium bg-slate-800/90 text-slate-300 active:bg-slate-700 transition active:scale-95">
+                    🇹🇼 台灣當代
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 節目單列表容器 -->
+    <main class="max-w-3xl mx-auto px-3.5 sm:px-4 space-y-4" id="program-list">
+        <!-- 由 JavaScript 動態渲染所有曲目卡片 -->
+    </main>
+
+    <!-- 底部提示 -->
+    <footer class="max-w-3xl mx-auto px-4 pt-8 pb-6 text-center text-xs text-slate-500">
+        <p>💡 貼心小提醒：演出進行中請將手機調至靜音並調低螢幕亮度，享受現場聲波的震撼吧！</p>
+    </footer>
+
+    <!-- 作曲家詳細介紹彈窗 (手機底部抽屜式設計 Bottom Sheet) -->
+    <div id="composer-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4 transition-opacity">
+        <div class="bg-[#161B26] border-t sm:border border-slate-700/80 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl transform transition-transform max-h-[85vh] overflow-y-auto relative" id="composer-modal-content">
+            <!-- 手機版頂部拖曳視覺條 -->
+            <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            
+            <!-- 關閉按鈕（加大觸控範圍） -->
+            <button onclick="closeComposerModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-800 active:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            
+            <div id="modal-body">
+                <!-- 動態填入作曲家資料 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 新手音樂廳生存指南彈窗（手機底部彈出更順手） -->
+    <div id="tips-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-[#161B26] border-t sm:border border-slate-700 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <button onclick="toggleTipsModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800 active:bg-slate-700 text-slate-300 flex items-center justify-center">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+            <div class="flex items-center gap-2 text-theater-gold mb-3.5 pr-8">
+                <i data-lucide="lamp-desk" class="w-5 h-5 shrink-0"></i>
+                <h3 class="font-serif text-lg font-bold">第一次聽古典樂？3秒上手！</h3>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                <li class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/50">
+                    <strong class="text-theater-gold block mb-1">👏 什麼時候拍手才不會尷尬？</strong>
+                    有些曲子有好幾個「樂章」（像影集分第1集、第2集）。樂章中間停頓時大家通常不拍手，最安全的秘訣就是：<span class="text-white underline decoration-theater-gold/60">等演奏家雙手離開樂器、轉身向觀眾鞠躬時再跟著拍</span>！
+                </li>
+                <li class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/50">
+                    <strong class="text-theater-gold block mb-1">👀 室內樂看什麼最有趣？</strong>
+                    沒有指揮的室內樂，演奏家們會用「眼神」、「呼吸」和「點頭」暗號溝通，看他們互相丟球、飆技就像看一場高水準的默契球賽！
+                </li>
+                <li class="bg-slate-800/60 p-3.5 rounded-2xl border border-slate-700/50">
+                    <strong class="text-theater-gold block mb-1">😴 真的不小心想睡覺怎麼辦？</strong>
+                    古典音樂的聲波非常療癒，閉上眼睛純粹感受現場立體環繞音效也很棒，只要不打呼，沒人會怪你！
+                </li>
+            </ul>
+            <button onclick="toggleTipsModal()" class="w-full mt-5 py-3.5 rounded-2xl bg-theater-gold text-theater-bg font-bold text-sm active:scale-[0.98] transition">
+                懂了，準備享受音樂！
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 作曲家資料庫（包含維基百科公有領域肖像與圖片載入失敗之精美預設頭像備案）
+        const composers = {
+            bach: {
+                name: "約翰·塞巴斯蒂安·巴赫",
+                enName: "Johann Sebastian Bach",
+                years: "1685 – 1750",
+                nationality: "德國 🇩🇪",
+                era: "巴洛克時期",
+                tag: "古典音樂之父 • 數學與建築般的完美結構",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Johann_Sebastian_Bach.jpg/440px-Johann_Sebastian_Bach.jpg",
+                bio: "如果古典音樂是一棵大樹，巴赫就是最深厚的樹根。他一輩子幾乎都在教堂工作，生了20個小孩（其中好幾個也成為大作曲家）。他寫音樂就像在蓋精密的哥德式大教堂，旋律交織得像數學公式一樣嚴謹，卻又充滿神聖的感染力。",
+                funFact: "巴赫曾經為了一位失眠的伯爵寫了《郭德堡變奏曲》當安眠曲；而且他年輕時脾氣很硬，甚至曾跟學生拔劍決鬥過！"
+            },
+            puccini: {
+                name: "賈科莫·普契尼",
+                enName: "Giacomo Puccini",
+                years: "1858 – 1924",
+                nationality: "義大利 🇮🇹",
+                era: "浪漫主義晚期",
+                tag: "催淚歌劇天王 • 旋律製造機",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/GiacomoPuccini.jpg/440px-GiacomoPuccini.jpg",
+                bio: "義大利最受歡迎的歌劇大師，寫出《杜蘭朵公主》（大家最熟的《今夜無人入睡》）、《波希米亞人》和《蝴蝶夫人》。普契尼非常懂得怎麼操控觀眾的淚腺，他的旋律極度深情、戲劇張力滿點，就像現代好萊塢最頂級的電影配樂大師。",
+                funFact: "普契尼是個超級跑車迷與重度菸癮者，他寫作時總是煙不離手，一有版稅收入就拿去買當時最新款的豪華汽車。"
+            },
+            gluck_kempff: {
+                name: "葛路克 ／ 肯夫改編",
+                enName: "C. W. Gluck / arr. Wilhelm Kempff",
+                years: "1714–1787 ／ 1895–1991",
+                nationality: "德國 🇩🇪",
+                era: "古典時期 ➔ 20世紀鋼琴改編",
+                tag: "歌劇改革者 × 德國鋼琴詩人",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Christoph_Willibald_Gluck_by_Joseph_Duplessis_1775.jpg/440px-Christoph_Willibald_Gluck_by_Joseph_Duplessis_1775.jpg",
+                bio: "葛路克是18世紀徹底改革歌劇的大師，他認為音樂應該服務劇情與情感，而不是讓歌手無止盡地炫技。兩百年後，德國鋼琴大師肯夫（Wilhelm Kempff）將葛路克歌劇《奧爾菲與尤麗狄絲》中最聖潔的長笛旋律，改編成鋼琴獨奏，賦予它如同冥想般的深邃音色。",
+                funFact: "肯夫晚年曾在義大利海岸舉辦鋼琴大師班，他彈琴不靠暴力砸鍵，而是以能讓鋼琴「像人聲一樣歌唱」的觸鍵聞名於世。"
+            },
+            poulenc: {
+                name: "法蘭西斯·普朗克",
+                enName: "Francis Poulenc",
+                years: "1899 – 1963",
+                nationality: "法國 🇫🇷",
+                era: "20世紀現代音樂",
+                tag: "一半頑皮男孩 • 一半虔誠修士",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Francis_Poulenc_%281922%29.jpg/440px-Francis_Poulenc_%281922%29.jpg",
+                bio: "出身巴黎富裕製藥世家的普朗克，是法國著名的「六人團」成員。他的音樂充滿法式香頌的慵懶、機智與優雅，有時帶點微醺的浪漫，有時又轉為深沉的宗教祈禱。聽他的音樂就像在巴黎左岸的咖啡館裡看著窗外細雨。",
+                funFact: "樂評家曾形容普朗克的性格是「一半流氓、一半修士」，因為他既喜歡在巴黎夜生活裡尋歡作樂，中年以後又寫出極為聖潔動人的宗教聖樂。"
+            },
+            strauss: {
+                name: "理查·史特勞斯",
+                enName: "Richard Strauss",
+                years: "1864 – 1949",
+                nationality: "德國 🇩🇪",
+                era: "後浪漫主義時期",
+                tag: "管弦樂色彩魔術師 • 浪漫熱血青年",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Richard_Strauss_1910.jpg/440px-Richard_Strauss_1910.jpg",
+                bio: "注意喔，他跟寫圓舞曲的「小約翰·史特勞斯」沒有血緣關係！理查·史特勞斯是浪漫派晚期的巨人，電影《2001太空漫遊》那段震撼的開場配樂《查拉圖斯特拉如是說》就是他寫的。他寫《降E大調小提琴奏鳴曲》時才23歲，正陷入熱戀，整首曲子充滿青春的衝勁與浪漫！",
+                funFact: "他娶了一位脾氣超火爆的女高音寶琳（Pauline），太太常常在排練時當眾罵他，但史特勞斯超愛她，還把太太的性格寫進交響詩裡！"
+            },
+            yang: {
+                name: "楊惠婷",
+                enName: "Hui-Ting Yang",
+                years: "當代台灣作曲家",
+                nationality: "台灣 🇹🇼",
+                era: "當代音樂",
+                tag: "東方詩意 × 現代鋼琴音色探索",
+                image: "", // 使用精緻現代藝術字頭像
+                initials: "楊",
+                bio: "活躍於當代樂壇的台灣作曲家，作品擅長融合東方美學的留白意境與西方現代作曲技法。她非常敏銳於捕捉聲音的細微光影與內心情感的流動，讓現代音樂不再冰冷難懂，而是像一幅幅用聲音繪製的抽象水墨畫。",
+                funFact: "「心畫」源自漢代文學家揚雄的名言：「言，心聲也；書，心畫也」，意思是音樂與書法一樣，都是內心靈魂最直接的畫像。"
+            },
+            ewazen: {
+                name: "艾瑞克·伊瓦臣",
+                enName: "Eric Ewazen",
+                years: "1954 – ",
+                nationality: "美國 🇺🇸",
+                era: "當代新浪漫主義",
+                tag: "銅管與室內樂界的超級人氣王",
+                image: "", // 現代在世作曲家，使用專屬徽章頭像
+                initials: "EE",
+                bio: "任教於美國頂尖音樂學府茱莉亞音樂學院（Juilliard School）的作曲教授。不同於許多艱澀難懂的現代音樂，伊瓦臣的音樂充滿陽光、電影感與好聽的旋律，尤其特別擅長幫法國號、長笛等管樂器寫出既輝煌又溫暖的作品，深受全球演奏家與觀眾喜愛。",
+                funFact: "他的作品常帶有美國大自然的開闊感，聽起來就像在看一部充滿希望與冒險精神的公路電影配樂！"
+            },
+            bloch: {
+                name: "厄內斯特·布洛赫",
+                enName: "Ernest Bloch",
+                years: "1880 – 1959",
+                nationality: "瑞士 / 美國 🇨🇭🇺🇸",
+                era: "20世紀現代音樂",
+                tag: "靈魂深處的吟遊詩人",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Ernest_Bloch_1917.jpg/440px-Ernest_Bloch_1917.jpg",
+                bio: "出生於瑞士日內瓦、後來移居美國的作曲家。布洛赫的音樂既有歐洲古典結構的嚴謹，又充滿狂想曲般的自由色彩。他在晚年（70歲後）寫了這首《小協奏曲》，心境變得格外明朗、輕快，充滿幽默感與生命力。",
+                funFact: "除了作曲，布洛赫還是一位超級厲害的攝影師，一生拍了超過六千張底片，用鏡頭記錄下美國西部的壯麗風景與人物！"
+            },
+            hsiao: {
+                name: "蕭永陞",
+                enName: "Yung-Sheng Hsiao",
+                years: "當代台灣作曲家",
+                nationality: "台灣 🇹🇼",
+                era: "當代音樂（世界首演）",
+                tag: "島嶼聲景建築師 • 2026最新力作",
+                image: "",
+                initials: "蕭",
+                bio: "台灣新生代／當代傑出作曲家，擅長從台灣土地、海洋與自然聲景中汲取靈感。今晚演出的《嶼之迴響》是「世界首演」（World Premiere），代表在座的每一位觀眾，都是地球上第一批聽見這首曲子誕生的人！",
+                funFact: "聽「世界首演」最酷的地方在於：沒有任何歷史錄音可以參考，作曲家可能就坐在觀眾席裡，跟你一起屏息聆聽作品第一次化為真實的聲響！"
+            },
+            falla: {
+                name: "曼努埃爾·德·法雅",
+                enName: "Manuel de Falla",
+                years: "1876 – 1946",
+                nationality: "西班牙 🇪🇸",
+                era: "20世紀民族樂派",
+                tag: "西班牙靈魂代表 • 佛朗明哥的鋼琴化身",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Manuel_de_Falla_en_1919.jpg/440px-Manuel_de_Falla_en_1919.jpg",
+                bio: "20世紀最偉大的西班牙作曲家。他把西班牙南部安達魯西亞地區熱情的佛朗明哥舞蹈、吉他刷弦聲響，完美轉化到鋼琴與管弦樂中。他的音樂有陽光炙熱的節奏，也有夜晚月光下的神祕憂鬱。",
+                funFact: "法雅生性非常害羞、有潔癖，還特別迷信，出門前如果看到不吉利的徵兆就會立刻回家；但一寫起西班牙舞曲，熱情簡直要衝破屋頂！"
+            },
+            borodin_sokolov: {
+                name: "玻羅定 ／ 索柯羅夫改編",
+                enName: "A. Borodin / arr. N. Sokolov",
+                years: "1833–1887 ／ 1859–1922",
+                nationality: "俄國 🇷🇺",
+                era: "俄國浪漫民族樂派",
+                tag: "被化學耽誤的音樂大師 • 史詩舞曲之王",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Alexander_Borodin.jpg/440px-Alexander_Borodin.jpg",
+                bio: "玻羅定是音樂史上最傳奇的「斜槓天才」！他的正職是俄國頂尖的有機化學教授與醫學博士，只有在週末或生病請假在家時才寫音樂，被朋友笑稱是「星期天作曲家」。即便如此，他寫出的《波洛維茲舞蹈》旋律豪邁奔放，成為全世界最紅的管弦樂名曲之一。",
+                funFact: "玻羅定平常太忙於做化學實驗，常常寫歌劇寫到一半忘記進度，最後這部歌劇《伊果王子》還是靠他的好友林姆斯基-高沙可夫幫他整理完稿的！"
+            },
+            shostakovich: {
+                name: "德米特里·蕭士塔高維契",
+                enName: "Dmitri Shostakovich",
+                years: "1906 – 1975",
+                nationality: "蘇聯 / 俄國 🇷🇺",
+                era: "20世紀現代音樂",
+                tag: "時代見證者 • 黑色幽默與深沉悲歌",
+                image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Dmitri_Shostakovich_credit_Deutsche_Fotothek_adjusted.jpg/440px-Dmitri_Shostakovich_credit_Deutsche_Fotothek_adjusted.jpg",
+                bio: "20世紀最具影響力的作曲家之一，一生處在蘇聯高壓政治的陰影下。他擅長在音樂中隱藏「雙重密碼」——表面上聽起來幽默、荒誕甚至有點滑稽，骨子裡卻藏著對時代苦難的深沉抗議與悲憫。這首《G小調鋼琴五重奏》為他贏得了最高榮譽史達林獎，也是室內樂史上公認的超級神作！",
+                funFact: "蕭士塔高維契是個超級足球狂熱粉，還曾考取足球裁判執照，看球賽時會認真地拿筆記本記錄每一場比賽的數據！"
+            }
+        };
+
+        // 完整節目單資料（完全依照使用者提供的順序與人員配置）
+        const programs = [
+            {
+                id: 1,
+                category: "vocal",
+                categoryLabel: "聲樂獨唱",
+                performers: "女高音／倪孟君　鋼琴／葉乃菁",
+                composerId: "bach",
+                composerName: "巴赫",
+                title: "教堂清唱劇《全地都要讚美神》，作品 51，第一樂章：詠嘆調",
+                vibeTag: "✨ 華麗開場 • 聲樂界的極限運動",
+                duration: "約 4-5 分鐘",
+                intro: "音樂會一開場就要給你震撼教育！這首巴赫的經典名曲是專為技術超高超的「花腔女高音」所寫。旋律就像節慶煙火一樣燦爛向上衝，歌詞在歡呼『全地都要歡呼讚美神！』。",
+                listeningPoint: "聽聽看女高音如何用聲音做出像小鳥飛躍、又像小號吹奏般華麗的連續轉音，鋼琴則像穩健的巴洛克節拍器在底下華麗伴奏，瞬間把氣氛炒熱！"
+            },
+            {
+                id: 2,
+                category: "vocal",
+                categoryLabel: "聲樂獨唱",
+                performers: "女高音／倪孟君　鋼琴／葉乃菁",
+                composerId: "puccini",
+                composerName: "普契尼",
+                title: "《美好的一日》，選自歌劇「蝴蝶夫人」",
+                vibeTag: "💔 催淚神曲 • 痴情等待的電影感",
+                duration: "約 4-5 分鐘",
+                intro: "這可能是全世界最有名的女高音詠嘆調！故事發生在日本長崎，年輕的藝伎『蝴蝶夫人』苦苦等待拋棄她的美國軍官丈夫歸來。她在這首歌裡幻想著：『總有一天，遠方海平線會升起一縷白煙，他的軍艦會進港，我會躲起來給他一個驚喜……』。",
+                listeningPoint: "就算不懂義大利文，你也能從音樂裡聽出她從「溫柔幻想」一路堆疊到最後「撕心裂肺的渴望」，尾音的高音爆發力絕對讓你起雞皮疙瘩！"
+            },
+            {
+                id: 3,
+                category: "piano",
+                categoryLabel: "鋼琴獨奏",
+                performers: "鋼琴／黃勤恩",
+                composerId: "gluck_kempff",
+                composerName: "肯夫改編葛路克",
+                title: "奧爾菲的哀怨與受祝福的靈魂之舞",
+                vibeTag: "🕊️ 仙氣飄飄 • 治癒系冥想時光",
+                duration: "約 5 分鐘",
+                intro: "希臘神話裡的音樂家奧爾菲，為了救回死去的愛妻闖入冥界。當他來到極樂淨土（Elysium）時，耳邊響起了這段純淨無瑕的旋律。原本是歌劇裡著名的長笛獨奏，經過德國鋼琴大師肯夫改編後，鋼琴彈出了宛如聖光灑落般的透明音色。",
+                listeningPoint: "剛聽完普契尼的濃烈情感，這首曲子就像一杯溫熱的洋甘菊茶。閉上眼感受鋼琴家如何用極度細膩的控制力，讓左右手像在雲端對話。"
+            },
+            {
+                id: 4,
+                category: "piano",
+                categoryLabel: "鋼琴獨奏",
+                performers: "鋼琴／黃勤恩",
+                composerId: "poulenc",
+                composerName: "普朗克",
+                title: "第三首降A大調間奏曲，作品118",
+                vibeTag: "🥂 法式微醺 • 巴黎左岸的午後散步",
+                duration: "約 4 分鐘",
+                intro: "場景瞬間從希臘神話切換到20世紀的浪漫巴黎！普朗克這首短短的小品充滿了法式香頌的迷人韻味，旋律帶著一點點甜美、一點點慵懶，又藏著一絲說不出口的淡淡鄉愁。",
+                listeningPoint: "注意聽它那種不疾不徐、像在巴黎石板路上悠閒漫步的律動，和聲色彩非常豐富，就像傍晚夕陽把天空染成粉紫色的浪漫感。"
+            },
+            {
+                id: 5,
+                category: "chamber",
+                categoryLabel: "二重奏",
+                performers: "鋼琴／胡聖玲　小提琴／林子珊",
+                composerId: "strauss",
+                composerName: "史特勞斯",
+                title: "降E大調小提琴奏鳴曲，作品18，第一樂章",
+                vibeTag: "🔥 熱血戀愛腦 • 青春無敵的雙人飆戲",
+                duration: "約 11 分鐘",
+                intro: "23歲的史特勞斯正瘋狂愛上他的未來老婆，於是把滿滿的戀愛荷爾蒙全寫進這首曲子裡！這可不是小提琴獨秀、鋼琴當背景的曲子，兩件樂器從頭到尾都在平起平坐地熱烈對話、互相追逐。",
+                listeningPoint: "一開場鋼琴就氣勢磅礴地衝出來，緊接著小提琴拉出超級浪漫、英雄般的旋律。看兩位演奏家在台上你來我往、火花四射，過癮程度滿分！"
+            },
+            {
+                id: 6,
+                category: "piano",
+                categoryLabel: "鋼琴獨奏",
+                performers: "鋼琴／鄞蔚婷",
+                composerId: "yang",
+                composerName: "楊惠婷",
+                title: "《心畫》給鋼琴，第四、五樂章",
+                vibeTag: "🎨 聲音水墨畫 • 探索鋼琴的隱藏音效",
+                duration: "約 6-8 分鐘",
+                intro: "來到當代台灣作曲家的作品！古人說「書，心畫也」，這首曲子就是用鋼琴聲響在空氣中作畫。別用傳統『Do Re Mi 流行歌旋律』的腦袋去聽，試著把它當成看一場現代光影藝術展！",
+                listeningPoint: "留意鋼琴家如何運用極低音的共鳴、高音像水滴般的清脆音符，以及踏板製造出的『音響留白』，感受時間在聲音裡流動的奇幻感。"
+            },
+            {
+                id: 7,
+                category: "chamber",
+                categoryLabel: "三重奏",
+                performers: "長笛／林文苑　法國號／薛程元　鋼琴／葉乃菁",
+                composerId: "ewazen",
+                composerName: "伊瓦臣",
+                title: "給長笛、法國號與鋼琴的三重奏~《敘事、田園與舞曲﹕萬花筒般變幻莫測的世界》第二、三樂章",
+                vibeTag: "🎬 電影配樂感 • 夢幻黃金組合",
+                duration: "約 9 分鐘",
+                intro: "「長笛＋法國號＋鋼琴」是非常特別又迷人的組合！清亮靈巧的長笛、配上溫潤厚實又帶點英雄氣息的法國號，簡直就是好萊塢電影配樂的黃金搭檔。第二樂章像在廣闊草原上吹風（田園），第三樂章則變成活力十足的歡樂慶典（舞曲）！",
+                listeningPoint: "法國號是公認難度極高的銅管樂器，聽聽看它溫暖的音色如何像大哥哥一樣包覆著長笛的靈動旋律，第三樂章的節奏會讓你忍不住想跟著點頭！"
+            },
+            {
+                id: 8,
+                category: "chamber",
+                categoryLabel: "三重奏",
+                performers: "長笛／曾善美　單簧管／林蕙萱　鋼琴／鄞蔚婷",
+                composerId: "bloch",
+                composerName: "布洛赫",
+                title: "給長笛、單簧管與鋼琴的小協奏曲",
+                vibeTag: "🎪 精靈鬥嘴 • 輕快幽默的木管派對",
+                duration: "約 8 分鐘",
+                intro: "這次換成兩支木管樂器同台！長笛音色像陽光下的銀色溪流，單簧管（黑管）則像天鵝絨般溫暖滑順，時而俏皮、時而神祕。兩支樂器在鋼琴的伴奏下就像兩個默契十足的好朋友在鬥嘴、賽跑。",
+                listeningPoint: "注意聽長笛與單簧管「交替模仿」彼此旋律的段落，有時候音色融合得像同一種樂器，有時候又各自展現調皮的跳躍感，非常生動有趣！"
+            },
+            {
+                id: 9,
+                category: "chamber",
+                categoryLabel: "大提琴二重奏",
+                performers: "大提琴／薛雅文、孫韻涵",
+                composerId: "hsiao",
+                composerName: "蕭永陞",
+                title: "《嶼之迴響》 (世界首演)",
+                vibeTag: "🌊 世界首演 • 來自台灣島嶼的心跳聲",
+                duration: "約 7-8 分鐘",
+                intro: "重頭戲來了！這首曲子是今晚的「世界首演」，代表你是全世界第一批聽見這首作品的人！大提琴是最接近人類嗓音的樂器，兩把大提琴互相交織，描繪出四面環海的台灣島嶼——海浪拍打礁岩、山谷間的風聲，以及土地深處的記憶迴響。",
+                listeningPoint: "兩把大提琴在舞台上深情共鳴，低音震動會直接傳到你的胸口！聽聽看作曲家如何用弓法與聲響模擬海潮的湧動與山林的呼喚。"
+            },
+            {
+                id: 10,
+                category: "piano",
+                categoryLabel: "鋼琴獨奏",
+                performers: "鋼琴／葉乃菁",
+                composerId: "falla",
+                composerName: "法雅",
+                title: "安達魯沙小夜曲 ／ 綺想圓舞曲",
+                vibeTag: "💃 西班牙熱情 • 鋼琴鍵盤上的佛朗明哥",
+                duration: "約 7 分鐘",
+                intro: "一秒飛到熱情如火的西班牙南部！《安達魯沙小夜曲》把西班牙吉他的撥弦聲、佛朗明哥舞者踩踏木地板的強烈節奏，全部搬到鋼琴黑白鍵上；緊接著的《綺想圓舞曲》則展現優雅中帶著華麗變幻的舞步。",
+                listeningPoint: "閉上眼睛聽《安達魯沙小夜曲》，你會懷疑舞台上是不是藏了一把西班牙吉他！節奏感超級強烈，充滿異國風情。"
+            },
+            {
+                id: 11,
+                category: "piano",
+                categoryLabel: "四手聯彈",
+                performers: "第一部／胡聖玲　第二部／黃勤恩",
+                composerId: "borodin_sokolov",
+                composerName: "索柯羅夫改編玻羅定",
+                title: "波洛維茲舞蹈，選自歌劇「伊果王子」",
+                vibeTag: "🏇 草原狂歡 • 兩個人四隻手炸翻全場",
+                duration: "約 11 分鐘",
+                intro: "四手聯彈就是「兩位鋼琴家擠在同一張琴椅上，用20根手指同時彈一台鋼琴」！這首《波洛維茲舞蹈》是俄國音樂史上最熱血沸騰的舞曲之一，描寫中亞游牧民族盛大的營火晚會，有少女柔美的歌唱，也有戰士粗獷豪邁的狂舞。",
+                listeningPoint: "除了聽音樂從抒情一路狂飆到萬馬奔騰的震撼高潮，『視覺』也是一大亮點！看兩位鋼琴家的雙手在鍵盤上精準閃避、交錯飛舞，簡直像特技表演！"
+            },
+            {
+                id: 12,
+                category: "chamber",
+                categoryLabel: "鋼琴五重奏",
+                performers: "鋼琴／鄞蔚婷　小提琴I／林子珊　小提琴II／劉怡秀　中提琴／陳曉芸　大提琴／薛雅文",
+                composerId: "shostakovich",
+                composerName: "蕭士塔高維契",
+                title: "G小調鋼琴五重奏，作品57，第一及第三樂章",
+                vibeTag: "👑 壓軸神作 • 史詩莊嚴 vs 黑色幽默",
+                duration: "約 9 分鐘",
+                intro: "壓軸登場的是「鋼琴＋弦樂四重奏」的五人滿編陣容！這首曲子是20世紀室內樂的超級經典。第一樂章（前奏曲）一開場就用如巨大石碑般的莊嚴和弦鎮住全場，充滿史詩感；第三樂章（詼諧曲）卻突然畫風一轉，變成荒誕、滑稽、像馬戲團狂奔般的『黑色幽默』！",
+                listeningPoint: "感受一下這極端的反差萌！第一樂章像在看一部黑白史詩大片，第三樂章五個人則像踩了風火輪一樣瘋狂加速，情緒張力拉滿，為今晚畫下最過癮的句點！"
+            }
+        ];
+
+        // 渲染節目單卡片
+        function renderPrograms(filter = 'all') {
+            const container = document.getElementById('program-list');
+            container.innerHTML = '';
+
+            const filtered = programs.filter(item => {
+                if (filter === 'all') return true;
+                if (filter === 'taiwan') return item.composerId === 'yang' || item.composerId === 'hsiao';
+                return item.category === filter;
+            });
+
+            filtered.forEach((item, index) => {
+                const composer = composers[item.composerId];
+                const isWorldPremiere = item.title.includes('世界首演');
+                
+                // 頭像 HTML（有照片顯示照片，無照片顯示設計感金色字徽）
+                const avatarHtml = composer.image 
+                    ? `<img src="${composer.image}" alt="${composer.name}" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'font-serif font-bold text-theater-gold text-base\\'>${composer.name.charAt(0)}</span>';" class="w-full h-full object-cover">`
+                    : `<span class="font-serif font-bold text-theater-gold text-base">${composer.initials || composer.name.charAt(0)}</span>`;
+
+                const card = document.createElement('article');
+                card.className = `program-card animate-fade-in bg-theater-card border ${isWorldPremiere ? 'border-theater-gold/50' : 'border-slate-800/90'} rounded-2xl p-4 sm:p-5 shadow-lg transition`;
+                card.style.animationDelay = `${index * 0.04}s`;
+
+                card.innerHTML = `
+                    <!-- 頂部標籤列：編制與氛圍標籤（手機版自然換行不擠壓） -->
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-md bg-slate-800 text-theater-gold text-xs font-semibold tracking-wide border border-slate-700/80">
+                                ${item.categoryLabel}
+                            </span>
+                            <span class="text-xs text-slate-400 flex items-center gap-1">
+                                <i data-lucide="clock" class="w-3 h-3"></i> ${item.duration}
+                            </span>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-medium px-2.5 py-0.5 rounded-full ${isWorldPremiere ? 'bg-theater-gold/20 text-theater-gold border border-theater-gold/40' : 'bg-indigo-950/70 text-indigo-300 border border-indigo-800/40'}">
+                            ${item.vibeTag}
+                        </span>
+                    </div>
+
+                    <!-- 手機友善作曲家橫幅按鈕：整條可點擊，大拇指輕鬆按 -->
+                    <button onclick="openComposerModal('${item.composerId}')" class="composer-btn w-full flex items-center justify-between gap-3 bg-[#10141D] active:bg-slate-800/90 border border-slate-800 hover:border-theater-gold/40 rounded-xl p-2.5 mb-3.5 text-left transition active:scale-[0.99] focus:outline-none">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="composer-avatar w-12 h-12 rounded-full overflow-hidden border-2 border-theater-gold/60 bg-slate-800 flex items-center justify-center shrink-0">
+                                ${avatarHtml}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-[11px] text-slate-400">作曲家 • 點擊看生平八卦</div>
+                                <div class="text-sm font-bold text-theater-gold truncate">${item.composerName}</div>
+                            </div>
+                        </div>
+                        <div class="shrink-0 flex items-center gap-0.5 text-xs text-theater-gold/90 bg-theater-gold/10 px-2.5 py-1.5 rounded-lg">
+                            <span>介紹</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </div>
+                    </button>
+
+                    <!-- 曲名與演出者區塊（全寬展示，不再被右側頭像擠成細長條） -->
+                    <div class="mb-3.5">
+                        <h3 class="font-serif text-[17px] sm:text-lg font-bold text-white leading-snug mb-2">
+                            ${item.title}
+                        </h3>
+                        <p class="text-xs sm:text-[13px] text-slate-400 flex items-start gap-1.5 leading-relaxed bg-slate-900/50 px-2.5 py-1.5 rounded-lg">
+                            <i data-lucide="users" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-theater-gold/70"></i>
+                            <span>${item.performers}</span>
+                        </p>
+                    </div>
+
+                    <!-- 導聆內容區：放大行距與字體提升手機閱讀舒適度 -->
+                    <div class="pt-3 border-t border-slate-800/80 space-y-3">
+                        <p class="text-[14px] sm:text-[15px] text-slate-200 leading-[1.7]">
+                            ${item.intro}
+                        </p>
+                        <div class="bg-[#0F131C] rounded-xl p-3.5 border border-slate-800/90 flex items-start gap-2.5">
+                            <span class="text-base leading-none mt-0.5 shrink-0">👂</span>
+                            <div class="text-[13px] sm:text-sm text-slate-300 leading-[1.65]">
+                                <strong class="text-theater-gold font-semibold">耳朵抓重點：</strong>${item.listeningPoint}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // 重新初始化圖示
+            lucide.createIcons();
+        }
+
+        // 篩選按鈕邏輯
+        function filterPrograms(filterType) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filterType) {
+                    btn.classList.remove('bg-slate-800/80', 'text-slate-300');
+                    btn.classList.add('bg-theater-gold', 'text-theater-bg');
+                } else {
+                    btn.classList.add('bg-slate-800/80', 'text-slate-300');
+                    btn.classList.remove('bg-theater-gold', 'text-theater-bg');
+                }
+            });
+            renderPrograms(filterType);
+        }
+
+        // 開啟作曲家介紹彈窗
+        function openComposerModal(composerId) {
+            const composer = composers[composerId];
+            if (!composer) return;
+
+            const modal = document.getElementById('composer-modal');
+            const body = document.getElementById('modal-body');
+
+            const largeAvatar = composer.image 
+                ? `<img src="${composer.image}" alt="${composer.name}" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'font-serif font-bold text-theater-gold text-3xl\\'>${composer.name.charAt(0)}</span>';" class="w-full h-full object-cover">`
+                : `<span class="font-serif font-bold text-theater-gold text-3xl">${composer.initials || composer.name.charAt(0)}</span>`;
+
+            body.innerHTML = `
+                <div class="flex items-center gap-4 mb-5 pr-8">
+                    <div class="w-20 h-20 rounded-full overflow-hidden border-2 border-theater-gold bg-slate-800 shrink-0 flex items-center justify-center shadow-lg">
+                        ${largeAvatar}
+                    </div>
+                    <div>
+                        <span class="inline-block px-2 py-0.5 rounded bg-theater-gold/15 text-theater-gold text-xs font-medium mb-1">
+                            ${composer.era} • ${composer.nationality}
+                        </span>
+                        <h3 class="font-serif text-xl font-bold text-white leading-tight">
+                            ${composer.name}
+                        </h3>
+                        <p class="text-xs text-slate-400 mt-0.5">${composer.enName} (${composer.years})</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl px-3.5 py-2.5 mb-4 text-xs text-theater-gold font-medium text-center">
+                    ${composer.tag}
+                </div>
+
+                <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5">
+                            <i data-lucide="book-open" class="w-3.5 h-3.5 text-theater-gold"></i> 音樂小檔案
+                        </h4>
+                        <p>${composer.bio}</p>
+                    </div>
+
+                    <div class="bg-[#0D1017] border border-theater-gold/30 rounded-2xl p-4">
+                        <h4 class="text-xs font-bold text-theater-gold mb-1.5 flex items-center gap-1.5">
+                            <i data-lucide="lightbulb" class="w-4 h-4"></i> 你不知道的冷知識 / 八卦
+                        </h4>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            ${composer.funFact}
+                        </p>
+                    </div>
+                </div>
+
+                <button onclick="closeComposerModal()" class="w-full mt-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium text-sm transition">
+                    回到節目單
+                </button>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        // 關閉作曲家介紹彈窗
+        function closeComposerModal() {
+            const modal = document.getElementById('composer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        // 點擊彈窗背景關閉
+        document.getElementById('composer-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeComposerModal();
+            }
+        });
+
+        // 切換新手指南彈窗
+        function toggleTipsModal() {
+            const modal = document.getElementById('tips-modal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+        }
+
+        // 初始化頁面
+        window.addEventListener('DOMContentLoaded', () => {
+            renderPrograms('all');
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
